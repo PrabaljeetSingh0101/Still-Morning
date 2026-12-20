@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Still Morning — A warm theme for VS Code</title>
+  <meta name="description" content="A quiet, warm dark theme for Visual Studio Code by Prabal. Preview five languages and explore the colors behind the theme.">
+  <meta name="theme-color" content="#191921">
+  <link rel="icon" href="assets/sailor.png">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="samples.js"></script>
+  <script defer src="site.js"></script>
+  <script defer src="evening.js"></script>
+</head>
+<body>
+  <main>
+    <header class="hero">
+      <div class="scene" aria-hidden="true">
+        <img class="moon" src="assets/moon.png" alt="">
+        <img class="boat" src="assets/boat.png" alt="">
+        <canvas class="lake" width="640" height="70"></canvas>
+        <i></i><i></i><i></i><i></i><i></i>
+      </div>
+      <div class="wrap opening">
+        <div class="eyebrow"><img src="assets/sailor.png" width="34" height="27" alt=""> A VS Code theme</div>
+        <h1>Still <em>Morning</em></h1>
+        <p>A little warmth for the hours<br>you spend writing code.</p>
+        <div class="actions">
+          <a class="install" href="https://marketplace.visualstudio.com/items?itemName=prabal.claude-code-dark">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M17.7 1.1 23 3.6v16.8l-5.3 2.5-10.3-9-4.3 3.4L.5 16V8l2.6-1.3 4.3 3.4zm-.5 6L11 12l6.2 4.9zM3 10.1v3.8L5.2 12z"/></svg>
+            Install for VS Code
+          </a>
+          <a class="github" href="https://github.com/PrabaljeetSingh0101/Still-Morning">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .7a11.6 11.6 0 0 0-3.67 22.6c.58.11.79-.25.79-.56v-2.16c-3.23.7-3.91-1.37-3.91-1.37-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.2 1.77 1.2 1.03 1.77 2.7 1.26 3.36.97.1-.75.4-1.26.74-1.55-2.57-.3-5.28-1.29-5.28-5.74 0-1.27.45-2.3 1.2-3.12-.12-.3-.52-1.48.11-3.08 0 0 .98-.31 3.2 1.19a11.1 11.1 0 0 1 5.82 0c2.22-1.5 3.2-1.19 3.2-1.19.63 1.6.23 2.78.11 3.08.75.82 1.2 1.85 1.2 3.12 0 4.46-2.71 5.44-5.3 5.73.42.36.79 1.07.79 2.16v3.16c0 .31.21.68.8.56A11.6 11.6 0 0 0 12 .7Z"/></svg>
+            GitHub <svg class="arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+          </a>
+        </div>
+        <small class="listing">Listed as Claude Clay Dark on the Marketplace.</small>
+      </div>
+    </header>
+    <section class="wrap playground" aria-label="Interactive theme preview">
+      <div class="window" id="window">
+        <div class="bar">
+          <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+          <div class="tabs" role="tablist" aria-label="Language">
+            <button role="tab" id="cpp" aria-selected="true"><b>C<span>++</span></b>C++</button>
+            <button role="tab" id="python"><b>Py</b>Python</button>
+            <button role="tab" id="javascript"><b>JS</b>JavaScript</button>
+            <button role="tab" id="rust"><b>R</b>Rust</button>
+            <button role="tab" id="markdown"><b>M↓</b>Markdown</button>
+          </div>
+          <div class="tools">
+            <button id="compare" aria-pressed="false" title="Switch between Claude Clay Dark and VS Code Dark+"><svg viewBox="0 0 20 20"><rect x="2.5" y="3" width="15" height="14" rx="2"/><path d="M10 1v18"/></svg>Compare</button>
+            <button id="copy" aria-label="Copy code" title="Copy code"><svg viewBox="0 0 20 20"><rect x="7" y="7" width="10" height="11" rx="2"/><path d="M4 13H3a1 1 0 0 1-1-1V4a2 2 0 0 1 2-2h8a1 1 0 0 1 1 1v1"/></svg></button>
+          </div>
+        </div>
+        <pre id="preview" role="tabpanel" tabindex="0"><code></code></pre>
+        <div class="status"><span id="filename">main.cpp</span><span id="mode">Claude Clay Dark</span></div>
+      </div>
+      <h2>Colors of <em>the evening</em></h2>
+      <p class="help">Hover to find a color in the code. Click to copy its hex.</p>
+      <div id="swatches"></div>
+    </section>
+    <footer class="wrap">
+      <div class="star" aria-hidden="true">✦</div>
+      <p>I made this for the evenings I spend solving programming problems. Somewhere between tweaking the greens and choosing a shade of charcoal, I found a little corner that feels like home.</p>
+      <p class="sign">Enjoy the calm. <span>♡</span></p>
+      <small>Made by Prabal · Unofficial, inspired by Claude’s illustrations.</small>
+      <button id="cursor-toggle" aria-pressed="true" hidden>Sailor cursor: on</button>
+    </footer>
+  </main>
+  <div id="notice" role="status"></div>
+  <div id="sailor" aria-hidden="true" hidden><div class="stride"><img alt="" width="26" height="21" src="assets/sailor.png"></div></div>
+  <div id="joke" role="status" hidden>My code floats. I’m afraid to ship it.</div>
+</body>
+</html>

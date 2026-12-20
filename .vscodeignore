@@ -4,3 +4,4 @@
 **/*.map
 *.DS_Store
 *.vsix
+docs/**
