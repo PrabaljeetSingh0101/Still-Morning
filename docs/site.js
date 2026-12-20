@@ -9,7 +9,7 @@ const palette = {
   '#DD9082':'Coral', '#A39887':'Oat', '#F0E4D2':'Soft Cream'
 };
 let language = 'cpp';
-let comparison = false;
+const compare = byId('compare');
 let clipboardText = '';
 let timer;
 
@@ -35,11 +35,12 @@ function display() {
   }
   byId('preview').setAttribute('aria-labelledby',language);
   byId('filename').textContent = files[language];
-  byId('window').classList.toggle('default', comparison);
-  byId('compare').setAttribute('aria-pressed', comparison);
-  byId('compare').lastChild.textContent = comparison ? 'Back to Clay' : 'Compare';
-  byId('mode').textContent = comparison ? 'VS Code Dark+' : 'Claude Clay Dark';
-  const lines = samples[language][comparison ? 'dark-plus' : 'clay'];
+  const theme = compare.value;
+  const label = compare.selectedOptions[0].textContent;
+  byId('window').dataset.theme = theme;
+  byId('compare-label').textContent = theme === 'clay' ? 'Compare' : label;
+  byId('mode').textContent = label;
+  const lines = samples[language][theme];
   clipboardText = lines.map(line => line.map(([word]) => word).join('')).join('\n');
   code.replaceChildren();
   for (const [index,tokens] of lines.entries()) {
@@ -59,7 +60,7 @@ function display() {
   }
   const present = new Set(samples[language].clay.flat().map(token=>token[1]));
   document.querySelectorAll('#swatches button').forEach(button=>button.hidden = !present.has(button.value));
-  document.querySelector('.help').textContent = comparison ? 'The Clay palette for this file. Click a color to copy its hex.' : 'Hover to find a color in the code. Click to copy its hex.';
+  document.querySelector('.help').textContent = theme !== 'clay' ? 'Still Morning’s colors for this file. Click a color to copy its hex.' : 'Hover to find a color in the code. Click to copy its hex.';
 }
 
 for (const [index,tab] of tabs.entries()) {
@@ -78,16 +79,12 @@ for (const [index,tab] of tabs.entries()) {
     next.click();
   };
 }
-byId('compare').onclick = () => {
-  comparison = !comparison;
-  display();
-  announce(comparison ? 'VS Code Dark+' : 'Claude Clay Dark');
-};
+compare.onchange = display;
 byId('copy').onclick = () => copy(clipboardText, 'Code');
 
 function highlight(hex) {
   for (const token of code.querySelectorAll('[data-color]')) {
-    token.classList.toggle('dim', !!hex && !comparison && token.dataset.color !== hex);
+    token.classList.toggle('dim', !!hex && compare.value === 'clay' && token.dataset.color !== hex);
   }
 }
 for (const [hex,name] of Object.entries(palette)) {

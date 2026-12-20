@@ -17,14 +17,46 @@
     <header class="hero">
       <div class="scene" aria-hidden="true">
         <img class="moon" src="assets/moon.png" alt="">
-        <img class="boat" src="assets/boat.png" alt="">
+        <div class="boat">
+          <img src="assets/boat.png" alt="">
+          <svg viewBox="0 0 178 152" shape-rendering="crispEdges">
+            <g id="angler">
+              <path fill="#f1844d" d="M32 96h30v6h4v7h-4v9H32v-9h-4v-7h4z"/>
+              <path fill="#ffab69" d="M32 96h30v2H32z"/>
+              <path fill="#d76c3e" d="M32 114h30v4H32z"/>
+              <path id="eyes" fill="#281d22" d="M35 102h3v4h-3zM49 102h3v4h-3z"/>
+            </g>
+            <path fill="#ee8147" d="M33 117h5v8h-9v-4h4zM44 117h5v10h-9v-4h4z"/>
+            <g fill="none" stroke-linecap="round">
+              <path id="pole" stroke="#d9b481" stroke-width="2" d="M34 111 Q-1 71 -35 80"/>
+              <path id="thread" stroke="#eee1c9" stroke-opacity=".85" stroke-width="1" d="M-35 80 Q-32 120 -35 160"/>
+              <ellipse id="wake" cx="-35" cy="160" rx="7" ry="1.5" stroke="#ffd7ab" opacity=".6"/>
+            </g>
+            <path fill="#f58b51" d="M27 106h6v6h-6z"/>
+            <g id="float" transform="translate(-35 160)">
+              <path fill="#f0e4d2" d="M-2-6h4v6h-4z"/><path fill="#e2744a" d="M-2-6h4v3h-4z"/>
+            </g>
+            <g id="boot" opacity="0">
+              <path fill="#132929" d="M-8 0H6v14h5v3h4v8H-7V6h-1z"/>
+              <path fill="#42776a" d="M-5 4h9v12h6v2h3v4H-5z"/>
+              <path fill="#87b899" d="M-6 2H5v4H-6zM5 16h5v2H5z"/>
+              <path fill="#275049" d="M-5 6h3v11h-3zM-1 9h5v2h-5zM-1 13h5v2h-5z"/>
+              <path fill="#618878" d="M-5 21h18v2H-5z"/>
+              <g id="weeds">
+                <path fill="#528461" d="M-3 2h-6v7h-3v7h3v6h2v-8h-2v-4h2V5h4z"/>
+                <path fill="#95b776" d="M-7 3h5v2h-3v6h-2zM-10 10h-4V7h3z"/>
+              </g>
+            </g>
+          </svg>
+          <div class="fish-quip" hidden></div>
+        </div>
         <canvas class="lake" width="640" height="70"></canvas>
         <i></i><i></i><i></i><i></i><i></i>
       </div>
       <div class="wrap opening">
-        <div class="eyebrow"><img src="assets/sailor.png" width="34" height="27" alt=""> A VS Code theme</div>
+        <div class="eyebrow">A VS Code theme</div>
         <h1>Still <em>Morning</em></h1>
-        <p>A little warmth for the hours<br>you spend writing code.</p>
+        <p>The first light through the window.<br>One last star. A warm heart.</p>
         <div class="actions">
           <a class="install" href="https://marketplace.visualstudio.com/items?itemName=prabal.claude-code-dark">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M17.7 1.1 23 3.6v16.8l-5.3 2.5-10.3-9-4.3 3.4L.5 16V8l2.6-1.3 4.3 3.4zm-.5 6L11 12l6.2 4.9zM3 10.1v3.8L5.2 12z"/></svg>
@@ -35,7 +67,6 @@
             GitHub <svg class="arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
           </a>
         </div>
-        <small class="listing">Listed as Claude Clay Dark on the Marketplace.</small>
       </div>
     </header>
     <section class="wrap playground" aria-label="Interactive theme preview">
@@ -50,12 +81,22 @@
             <button role="tab" id="markdown"><b>M↓</b>Markdown</button>
           </div>
           <div class="tools">
-            <button id="compare" aria-pressed="false" title="Switch between Claude Clay Dark and VS Code Dark+"><svg viewBox="0 0 20 20"><rect x="2.5" y="3" width="15" height="14" rx="2"/><path d="M10 1v18"/></svg>Compare</button>
+            <label class="compare">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3" width="15" height="14" rx="2"/><path d="M10 1v18"/></svg>
+              <span id="compare-label">Compare</span>
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg>
+              <select id="compare" aria-label="Compare color themes">
+                <option value="clay">Still Morning</option>
+                <option value="dark-plus">VS Code Dark+</option>
+                <option value="gruvbox-dark-hard">Gruvbox Dark Hard</option>
+                <option value="tokyo-night">Tokyo Night</option>
+              </select>
+            </label>
             <button id="copy" aria-label="Copy code" title="Copy code"><svg viewBox="0 0 20 20"><rect x="7" y="7" width="10" height="11" rx="2"/><path d="M4 13H3a1 1 0 0 1-1-1V4a2 2 0 0 1 2-2h8a1 1 0 0 1 1 1v1"/></svg></button>
           </div>
         </div>
         <pre id="preview" role="tabpanel" tabindex="0"><code></code></pre>
-        <div class="status"><span id="filename">main.cpp</span><span id="mode">Claude Clay Dark</span></div>
+        <div class="status"><span id="filename">main.cpp</span><span id="mode">Still Morning</span></div>
       </div>
       <h2>Colors of <em>the evening</em></h2>
       <p class="help">Hover to find a color in the code. Click to copy its hex.</p>
@@ -66,11 +107,10 @@
       <p>I made this for the evenings I spend solving programming problems. Somewhere between tweaking the greens and choosing a shade of charcoal, I found a little corner that feels like home.</p>
       <p class="sign">Enjoy the calm. <span>♡</span></p>
       <small>Made by Prabal · Unofficial, inspired by Claude’s illustrations.</small>
-      <button id="cursor-toggle" aria-pressed="true" hidden>Sailor cursor: on</button>
     </footer>
   </main>
   <div id="notice" role="status"></div>
-  <div id="sailor" aria-hidden="true" hidden><div class="stride"><img alt="" width="26" height="21" src="assets/sailor.png"></div></div>
+  <div id="sailor" aria-hidden="true" hidden><div class="breeze"></div><div class="stride"><img alt="" width="26" height="21" src="assets/sailor.png"></div></div>
   <div id="joke" role="status" hidden>My code floats. I’m afraid to ship it.</div>
 </body>
 </html>
