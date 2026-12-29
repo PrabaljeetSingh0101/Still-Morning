@@ -22,13 +22,17 @@
   const boat = scene.querySelector('.boat');
   const hull = boat.querySelector('img');
   const quip = boat.querySelector('.fish-quip');
-  const lines = ['Now I need the left one.', 'Somewhere, a fish is walking home barefoot.'];
+  const lines = ["My mum thinks one day I'll be great at this.", "One big fish. Then I'll be happy.", "Okay, two big fish. Then I'll be happy.", "Bigger net. Bigger boat. No sleep.", "Another boot. Maybe this is who I am.", "Wait, duckling. Were you here this whole time?"];
+  // These play after the treasure boot, then the story starts again.
+  const after = ["I have learned nothing. Haha. Cast again.", "I know this ends badly. Haha. Watch me.", "I could row away. Watch how hard I'm not rowing. Haha. You want more? I'm not satisfied."];
+  const treasureLine = 'Oh, treasure! But I have enough.';
+  const pirateLine = 'Somewhere, a pirate is still hopping.';
   const rig = Object.fromEntries([...boat.querySelectorAll('[id]')].map(el=>[el.id,el]));
-  let fishingTime = 0, lastLine = '', inView = false;
+  let fishingTime = 0, inView = false, catchNo = -1, nextLine = 0, kind = 'boot', words = '';
   const catchInterval = 15;
   const reelStart = catchInterval - 1.85; // The boot breaks the surface 1.85 s into the tug.
-  const speechEnd = 3.55 + 4.45 * .75;
-  const lowerAt = 2.85 + 5.65 * .75;
+  const speechEnd = 9; // long enough to read the longest line
+  const lowerAt = 9.2;
   function progress(value, duration) {
     const x = Math.min(1,Math.max(0,value/duration));
     return x*x*(3-2*x);
@@ -54,14 +58,25 @@
     rig.wake.setAttribute('cy',water);
     rig.wake.setAttribute('rx',7+sin(t*3)*2+tug*5+pull*12);
     rig.wake.setAttribute('opacity',.65*(1-pull));
-    rig.boot.setAttribute('opacity',progress(pull-.2,.22));
-    rig.boot.setAttribute('transform',`translate(${x} ${y}) rotate(${sin(bite*4)*12-12})`);
+    // Decided once per catch: a pirate boot 15% of the time, otherwise the next joke, with the treasure boot after the last one.
+    const now = bite<0 ? -1 : Math.floor((fishingTime-reelStart)/catchInterval);
+    if (now>catchNo) {
+      catchNo = now;
+      if (Math.random()<.15) { kind = 'pirate'; words = pirateLine; }
+      else {
+        const turn = nextLine++ % (lines.length+1+after.length);
+        kind = turn===lines.length ? 'treasure' : 'boot';
+        words = turn<lines.length ? lines[turn] : turn===lines.length ? treasureLine : after[turn-lines.length-1];
+      }
+    }
+    ['boot','treasure','pirate'].forEach(k => rig[k].setAttribute('opacity',0));
+    const shown = rig[kind];
+    shown.setAttribute('opacity',progress(pull-.2,.22));
+    shown.setAttribute('transform',`translate(${x} ${y}) rotate(${sin(bite*4)*12-12})`);
     rig.weeds.setAttribute('transform',`rotate(${sin(t*3)*9} -5 5)`);
     if (bite>=3.55 && bite<speechEnd) {
       if (quip.hidden) {
-        const options=lines.filter(line=>line!==lastLine);
-        lastLine=options[Math.floor(Math.random()*options.length)];
-        quip.textContent=lastLine;
+        quip.textContent=words;
         quip.hidden=false;
       }
     } else quip.hidden=true;
@@ -157,75 +172,133 @@
   source.onload = syncLake;
   source.src = 'assets/lake.png';
 
+  // Mouse pointer: a cream dot with a boomerang that fidgets by itself and does tricks on click.
   const cursor = document.querySelector('#sailor');
-  const sprite = cursor.querySelector('img');
+  const rang = cursor.querySelector('svg');
+  const dot = cursor.querySelector('i');
   const joke = document.querySelector('#joke');
-  let step = 0, hideJoke, motion, idleTimer;
-  function stopMoving() {
-    clearTimeout(idleTimer);
-    cursor.classList.remove('walking','gliding');
+  const TIME = {twirl:900,rock:900,toss:850,flip:800,mini:1100,throw:3400,juggle:2500,fumble:3300,bonk:2300,corkscrew:2600};
+  const TRICKS = ['throw','juggle','fumble','bonk','corkscrew'], WEIGHTS = [3,1.5,1.5,1.5,1.5];
+  const SMALL = ['mini','twirl','toss','flip','rock'];
+  const P = Math.PI, clamp = v => Math.max(0,Math.min(1,v)), inX = v => Math.max(22,Math.min(innerWidth-22,v));
+  const arc = (ax,ay,cx,cy,h,p) => [ax+(cx-ax)*p, ay+(cy-ay)*p-4*h*p*(1-p)];
+  let x=0, y=0, hx=0, hy=0, bx=0, by=0, ang=0, act=null, mood=WEIGHTS, clicks=0;
+  let caught=-1e4, moved=-1e4, next=0, last='', loop, hideJoke;
+  function start(n) { act={n,t:performance.now(),sx:bx,sy:by,a0:ang%360,dir:x>innerWidth/2?-1:1,mx:null}; }
+  function pick() {
+    if (clicks%4===0) mood = WEIGHTS.map(w=>w*(.5+Math.random()));
+    let r = Math.random()*mood.reduce((s,w)=>s+w,0);
+    for (let i=0;i<mood.length;i++) if ((r-=mood[i])<0) return TRICKS[i];
+    return TRICKS[0];
+  }
+  function seg(t,D) {
+    let u=t*D.reduce((s,v)=>s+v,0), i=0;
+    while (i<D.length-1 && u>D[i]) u-=D[i++];
+    return [i,clamp(u/D[i])];
+  }
+  function drawRang(now) {
+    const moving = now-moved<400;
+    if (!reduced.matches && now>next) {
+      next = now+(moving?1900:3000);
+      if (!act && Math.random()<(moving?.8:.6)) {
+        const c = SMALL.filter(n=>n!==last);
+        last = c[Math.floor(Math.random()*c.length)];
+        start(last);
+      }
+    }
+    hx+=(x+20-hx)*.3; hy+=(y+22-hy)*.3;
+    let cx=hx, cy=hy, a=0, sc=1, flip=1, T=0, sq=1, hit=0;
+    if (act) {
+      const t=clamp((now-act.t)/TIME[act.n]), s=Math.sin(P*t), e=t*t*(3-2*t);
+      const fx=act.sx+(hx-act.sx)*e, fy=act.sy+(hy-act.sy)*e, d=act.dir;
+      a=act.a0*(1-e);
+      if (act.n==='twirl') a+=720*e;
+      if (act.n==='rock') a+=Math.sin(4*P*t)*26;
+      if (act.n==='toss') { cy-=38*s; a+=360*e; }
+      if (act.n==='flip') { flip=Math.cos(4*P*e); cy-=14*s; }
+      if (act.n==='mini') { cx=fx+d*44*(1-Math.cos(2*P*e)); cy=fy-40*Math.sin(2*P*e); a+=1440*e*d; }
+      if (act.n==='throw') {
+        const R=Math.max(100,Math.min(300,((d>0?innerWidth-act.sx:act.sx)-20)/1.12)), H=Math.max(90,Math.min(210,act.sy-40));
+        const pull=t<.09?Math.sin(P/2*t/.09):Math.max(0,1-(t-.09)/.1);
+        const u=clamp((t-.09)/.71), w=u+.08*Math.sin(2*P*u), q=2*P*w, h=clamp((t-.8)/.2), hs=h*h*(3-2*h);
+        const far=(1-Math.cos(q))/2, v=clamp((t-.09)/.91), lay=clamp((v-.35)/.45);
+        cx=fx+d*R*(.62*Math.sin(q)+.38*(1-Math.cos(q)))-d*28*pull+d*9*Math.sin(3*P*h)*(1-h);
+        cy=fy-H*far-46*w*(1-hs)+12*pull;
+        sc=1-.52*far; T=d*(16+74*lay*lay*(3-2*lay)); sq=1-.58*Math.min(1,v*9,(1-t)*10);
+        a+=d*360*18*(v+.15*v*v*v)/1.15-d*45*pull;
+      }
+      if (act.n==='juggle') {
+        const [i,p]=seg(t,[7.7,9.5,12.2,7.7]), top=y-16;
+        const A=i===0?[act.sx,act.sy]:[x,top], B=i===3?[hx,hy]:[x,top];
+        [cx,cy]=arc(A[0],A[1],B[0],B[1],[60,90,150,60][i],p);
+        if (i>0&&i<3) cx+=(i===1?16:-16)*Math.sin(P*p);
+        a+=d*360*(i+p); if (i>0&&p<.1) hit=1-p/.1;
+      }
+      if (act.n==='fumble') {
+        const [i,p]=seg(t,[.9,.5,.45,.27,.5,.65]), F=innerHeight-24;
+        if (i>0&&act.mx===null) { act.mx=inX(hx+26*d); act.my=hy-6; }
+        const X1=act.mx, X2=inX(X1+60*d), X3=inX(X1+94*d), X4=inX(X1+110*d);
+        if (i===0) { cx=act.sx+(hx+26*d-act.sx)*p+d*150*Math.sin(P*p); cy=act.sy+(hy-6-act.sy)*p-90*Math.sin(P*p); a+=d*720*p; }
+        if (i===1) { [cx,cy]=arc(X1,act.my,X2,F,50,p); a+=d*(720+380*p); }
+        if (i===2) { [cx,cy]=arc(X2,F,X3,F,60,p); a+=d*(1100+340*p); }
+        if (i===3) { [cx,cy]=arc(X3,F,X4,F,20,p); a+=d*(1440+135*p); }
+        if (i===4) { cx=X4; cy=F; a+=d*(1575+14*Math.sin(6*P*p)*(1-p)); }
+        if (i===5) { [cx,cy]=arc(X4,F,hx,hy,110,p); a+=d*(1575+585*p); }
+      }
+      if (act.n==='bonk') {
+        const [i,p]=seg(t,[.9,.55,.7]), tx=inX(x+d*170);
+        if (i===0) { [cx,cy]=arc(act.sx,act.sy,tx,-50,0,p); cx+=d*70*Math.sin(P*p); a+=d*720*p; }
+        if (i===1) { const q=p*p; cx=tx+(x-tx)*q; cy=-50+(y-14+50)*q; a+=d*(720+720*q); }
+        if (i===2) { [cx,cy]=arc(x,y-14,hx,hy,100,p); a+=d*(1440+720*p); if (p<.25) hit=1-p/.25; }
+      }
+      if (act.n==='corkscrew') {
+        const q=7*P*e, r=85*s;
+        cx=fx+d*r*Math.sin(q); cy=fy-150*Math.pow(s,.8)+r*.3*(1-Math.cos(q));
+        sc=1+.55*s*Math.cos(q); flip=Math.cos(6*P*e); a+=1440*e*d;
+      }
+      if (t>=1) { if (TRICKS.includes(act.n)) caught=now; act=null; }
+    }
+    const c=(now-caught)/280; if (c<1) sc*=1+.35*Math.sin(P*c);
+    bx=cx; by=cy; ang=a;
+    rang.style.transform=`translate(${cx-20}px,${cy-20}px) rotate(${T}deg) scale(${sc*flip*sq},${sc}) rotate(${a-T}deg)`;
+    dot.style.transform=`translate(${x-4.5}px,${y-4.5}px) scale(${1+hit},${1-.6*hit})`;
+    loop=requestAnimationFrame(drawRang);
   }
   function clearCursor() {
-    document.documentElement.classList.remove('sailing');
-    cursor.hidden = joke.hidden = true;
-    motion?.cancel();
-    stopMoving();
+    cancelAnimationFrame(loop);
     clearTimeout(hideJoke);
+    document.documentElement.classList.remove('sailing');
+    cursor.hidden=joke.hidden=true;
+    act=null;
   }
   fine.addEventListener('change',clearCursor);
   reduced.addEventListener('change',clearCursor);
   window.addEventListener('blur',clearCursor);
   document.documentElement.addEventListener('pointerleave',clearCursor);
   document.addEventListener('pointermove',e => {
-    if (!fine.matches || e.pointerType !== 'mouse' || !sprite.naturalWidth) return clearCursor();
-    cursor.hidden = false;
-    document.documentElement.classList.add('sailing');
-    cursor.classList.toggle('interactive',!!e.target.closest('button,a,select'));
-    cursor.style.transform = `translate3d(${e.clientX}px,${e.clientY}px,0)`;
-    if (!reduced.matches && (e.movementX || e.movementY)) {
-      motion?.cancel();
-      cursor.style.setProperty('--lean', Math.max(-12,Math.min(12,e.movementX*.85))+'deg');
-      if (!cursor.matches('.walking,.gliding')) {
-        cursor.classList.add(Math.random()<.25 ? 'gliding' : 'walking');
-      }
-      if (cursor.classList.contains('gliding')) {
-        cursor.style.setProperty('--heading',Math.atan2(e.movementY,e.movementX)+'rad');
-      }
-      clearTimeout(idleTimer);
-      idleTimer = setTimeout(stopMoving,180);
+    if (!fine.matches || e.pointerType!=='mouse') return clearCursor();
+    const now=performance.now();
+    if (cursor.hidden) {
+      x=e.clientX; y=e.clientY; bx=hx=x+20; by=hy=y+22; next=now+2000;
+      cursor.hidden=false;
+      document.documentElement.classList.add('sailing');
+      loop=requestAnimationFrame(drawRang);
     }
+    if (Math.hypot(e.clientX-x,e.clientY-y)>2) {
+      if (now-moved>400) next=Math.min(next,now+900);
+      moved=now;
+    }
+    x=e.clientX; y=e.clientY;
+    cursor.classList.toggle('interactive',!!e.target.closest('button,a,select'));
   });
-  const stand = 'translateY(0)';
-  const sit = 'scale(1.1,.63)';
-  const actions = [
-    [700,[stand,sit,sit,sit,'scale(.94,1.1)',stand]],
-    [580,[stand,sit,'translateY(-18px)','translateY(-23px)','translateY(-15px)',sit,stand]],
-    [1050,[stand,...Array(3).fill(['translate(-5px,-4px) rotate(-16deg)',stand,'translate(5px,-4px) rotate(16deg)',stand]).flat()]],
-    // Dip, rise onto one foot, pirouette three times, then bow.
-    [1860,[
-      {offset:0,transform:'translateY(0) rotate(-2deg) rotateY(0deg)'},
-      {offset:.12,transform:'translateY(0) rotate(-10deg) rotateY(0deg) scaleY(.7)'},
-      {offset:.23,transform:'translateY(-6px) rotate(8deg) rotateY(0deg) scaleY(1.15)'},
-      {offset:.8,transform:'translateY(-6px) rotate(-8deg) rotateY(1080deg) scaleY(1.15)'},
-      {offset:.91,transform:'translateY(0) rotate(18deg) rotateY(1080deg) scaleY(.8)'},
-      {offset:1,transform:'translateY(0) rotate(0deg) rotateY(1080deg)'}
-    ]]
-  ];
   document.addEventListener('click',e => {
     if (cursor.hidden || !e.detail || e.target.closest('a,button,pre,select,label') || !window.getSelection().isCollapsed) return;
-    joke.hidden = true;
+    if (!reduced.matches && !(act && TRICKS.includes(act.n))) start(pick());
+    if (++clicks%5) return;
     clearTimeout(hideJoke);
-    motion?.cancel();
-    stopMoving();
-    const action = actions[step++ % (actions.length+1)];
-    if (action) {
-      const keys=typeof action[1][0]==='string'?{transform:action[1]}:action[1];
-      if (!reduced.matches) motion = sprite.animate(keys, {duration:action[0],easing:'ease-in-out'});
-      return;
-    }
-    joke.hidden = false;
-    joke.style.left = Math.max(8,Math.min(e.clientX+8,innerWidth-joke.offsetWidth-10))+'px';
-    joke.style.top = (e.clientY>joke.offsetHeight+18 ? e.clientY-joke.offsetHeight-12 : e.clientY+31)+'px';
-    hideJoke = setTimeout(()=>joke.hidden=true,3400);
+    joke.hidden=false;
+    joke.style.left=Math.max(8,Math.min(e.clientX+8,innerWidth-joke.offsetWidth-10))+'px';
+    joke.style.top=(e.clientY>joke.offsetHeight+18 ? e.clientY-joke.offsetHeight-12 : e.clientY+31)+'px';
+    hideJoke=setTimeout(()=>joke.hidden=true,3400);
   });
 })();

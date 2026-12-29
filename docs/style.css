@@ -9,7 +9,7 @@
 body{margin:0;background:var(--page);color:var(--cream);font:16px/1.5 DM,sans-serif}
 button,a{touch-action:manipulation;color:inherit;font:inherit;cursor:pointer;border:0;background:none;padding:0;text-decoration:none}
 :focus-visible{outline:2px solid #8fc4ac;outline-offset:-2px}
-::selection{background:#5598e773}
+::selection{background:#774635}
 img,.scene{image-rendering:pixelated}
 .wrap{width:var(--width);margin-inline:auto}
 .hero{position:relative;isolation:isolate;overflow:hidden;height:clamp(465px,36vw,590px);display:flex;align-items:center;margin-bottom:-3px}
@@ -21,7 +21,7 @@ img,.scene{image-rendering:pixelated}
 .moon{top:13%;left:58.5%;width:min(5.2%,85px)}
 .boat{position:absolute;z-index:3;aspect-ratio:178/152;width:min(18.2%,315px);bottom:33.3%;left:65.8%;transform-origin:50% 95%}
 .boat img,.boat svg{position:absolute;inset:0;width:100%;overflow:visible}
-.fish-quip{position:absolute;bottom:43%;left:15%;background:#f0e4d2;color:#281e19;padding:8px 13px;border-radius:12px;width:max-content;max-width:min(194px,58vw);font:clamp(15px,1.25vw,18px)/1.23 Kalam,cursive;box-shadow:0 4px 16px #15131d40}
+.fish-quip{position:absolute;bottom:43%;left:15%;background:#f0e4d2;color:#281e19;padding:8px 13px;border-radius:12px;width:max-content;max-width:min(194px,58vw);font:700 clamp(15px,1.25vw,18px)/1.23 Fraunces,serif;box-shadow:0 4px 16px #15131d40}
 .fish-quip:after{content:'';position:absolute;top:99%;left:16px;border:7px solid transparent;border-top-color:#f0e4d2;border-left-width:0}
 .scene i{position:absolute;left:53%;top:32%;background:#f5bf8e;width:3px;height:3px;box-shadow:0 3px currentColor,3px 0 currentColor,-3px 0 currentColor,0 -3px currentColor;color:#f5bf8e;animation:glint 5s infinite}
 .scene i:nth-of-type(2){left:71%;top:11%;animation-delay:-2s}.scene i:nth-of-type(3){left:88%;top:27%;animation-delay:-1s}.scene i:nth-of-type(4){left:36%;top:13%;animation-delay:-3s}.scene i:nth-of-type(5){left:6%;top:32%;animation-delay:-4s}
@@ -109,7 +109,10 @@ h1 em{font:inherit}
 @media(max-width:360px){.actions{font-size:13px;gap:13px}.actions .install{padding:10px}.actions a{gap:6px;white-space:nowrap}.tabs button{font-size:11px;padding:0 3px}}
 #sailor,#joke{position:fixed;z-index:20;top:0;left:0;pointer-events:none;user-select:none}
 #sailor{will-change:transform;filter:drop-shadow(0 1px 1px #100e0abb)}
-#sailor{margin:-13px 0 0 -10px}
+#sailor{margin:0;filter:none;will-change:auto}
+#sailor>svg,#sailor>i{position:absolute;left:0;top:0;display:block}
+#sailor>i{width:9px;height:9px;border-radius:50%;background:#f0e4d2;box-shadow:0 0 0 1px #161512}
+#sailor.interactive>svg{filter:brightness(1.25)}
 #sailor img{display:block;transform-origin:50% 95%}
 #sailor.interactive img{filter:brightness(1.23)}
 .stride{transform-origin:50% 50%;transition:transform .12s ease-out}
@@ -127,6 +130,6 @@ h1 em{font:inherit}
 .gliding .breeze:after{top:6px;width:8px;animation-delay:-.24s}
 @keyframes windTrail{from{opacity:.8;transform:translateX(0)}to{opacity:0;transform:translateX(-22px)}}
 @media(max-width:520px){.hero{height:605px}.fish-quip{left:8%;max-width:55vw}}
-#joke{width:max-content;max-width:min(220px,90vw);padding:10px 15px;border-radius:12px 12px 12px 3px;background:#f0e4d2;color:#241d18;font:18px/1.26 Kalam,cursive;box-shadow:0 3px 14px #0004}
+#joke{width:max-content;max-width:min(220px,90vw);padding:10px 15px;border-radius:12px 12px 12px 3px;background:#f0e4d2;color:#241d18;font:700 18px/1.26 Fraunces,serif;box-shadow:0 3px 14px #0004}
 @media(hover:hover) and (pointer:fine) and (forced-colors:none){html.sailing,html.sailing *{cursor:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
