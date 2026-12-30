@@ -17,32 +17,439 @@
 
   const surface = scene.querySelector('canvas');
   const ctx = surface.getContext('2d');
+  // Keep the trail on the lake artwork's pixel grid, above the hills.
+  const sky = document.createElement('canvas');
+  sky.width = 640;
+  sky.height = 100;
+  sky.style.cssText = 'position:absolute;inset:0 auto auto 0;width:100%;height:40%;z-index:1';
+  scene.append(sky);
+  const light = sky.getContext('2d');
+  const starInterval = () => 5 + Math.random()*10; // Seconds of visible animation between starts.
+  let untilStar = starInterval(), untilBigCheck = 10, bigPending = false, meteor = null;
+  function shootStar(dt) {
+    untilStar -= dt;
+    // Roll once per ten visible seconds. A big streak gets the sky to itself.
+    untilBigCheck -= dt;
+
+    if (untilBigCheck <= 0) {
+      untilBigCheck = 10 + untilBigCheck % 10;
+      if (Math.random() < 1/3) bigPending = true;
+    }
+    // Defer the visual event too. Never fire a second star over a punchline.
+    // Coalesce missed requests so returning to the tab cannot create a burst.
+    if (!meteor && (bigPending || untilStar <= 0) && !talk && joke.hidden && (!inView || (freeToSpeak() && !reeling()))) {
+      const big = bigPending;
+      bigPending = false;
+      untilStar = starInterval();
+      // The edges of the artwork are cropped differently on narrow screens.
+      const bounds = scene.getBoundingClientRect();
+      const right = Math.min(640, (document.documentElement.clientWidth-bounds.left)*640/bounds.width) - 10;
+      const left = big ? moonX - (innerWidth <= 760 ? 65 : 74) : moonX + 26;
+      const span = (right-left)*(big ? .96 : .58 + Math.random()*.32);
+      const x = left + Math.random()*(right-left-span);
+      const west = big || Math.random() < .5;
+      meteor = {
+        big, x: west ? x+span : x, dx: west ? -span : span,
+        y: (innerWidth <= 760 ? 32 : 7) + Math.random()*(big ? 6 : 16),
+        dy: big ? 54 : 24 + Math.random()*18, age: 0, duration: big ? 1.35 : .72 + Math.random()*.26
+      };
+      reactToStar(big, meteor.x+meteor.dx*.5);
+    } else if (meteor) meteor.age += dt;
+    if (!meteor) return;
+    light.clearRect(0,0,sky.width,sky.height);
+    const {x,y,dx,dy,age,duration} = meteor;
+    const p = age/duration;
+    if (p >= 1) { meteor = null; return; }
+    const glow = progress(p,.14) * progress(1-p,.38);
+    // A short amber tail grows behind the cream core and burns away at the end.
+    const length = meteor.big ? Math.min(p,.56,2*(1-p)) : Math.min(p,.32,1-p);
+    for (let i=0; i<length*Math.abs(dx); i++) {
+      const offset = i/Math.abs(dx);
+      light.globalAlpha = glow*(1-offset/length)**1.5;
+      light.fillStyle = i<6 ? '#ffe3b5' : '#ffbb85';
+      const tx = Math.round(x+dx*(p-offset)), ty = Math.round(y+dy*(p-offset));
+      if (meteor.big) {
+        const radius = Math.round(2*(1-offset/length));
+        light.fillStyle = '#ffab5838';
+        light.fillRect(tx,ty-radius-2,1,2*radius+5);
+        light.fillStyle = i<18 ? '#fff0c5' : '#ffc082';
+        light.fillRect(tx,ty-radius,1,2*radius+1);
+      } else light.fillRect(tx,ty,1,1);
+    }
+    const cx = Math.round(x+dx*p), cy = Math.round(y+dy*p);
+    if (meteor.big) {
+      const halo = light.createRadialGradient(cx,cy,0,cx,cy,15);
+      halo.addColorStop(0,'#ffda8f');
+      halo.addColorStop(1,'#ff9b4600');
+      light.globalAlpha = glow;
+      light.fillStyle = halo;
+      light.fillRect(cx-15,cy-15,30,30);
+      light.fillStyle = '#fff4cf';
+      light.fillRect(cx-3,cy-2,7,5);
+      light.fillRect(cx-2,cy-3,5,7);
+      light.fillRect(cx-7,cy,15,1);
+      light.fillRect(cx,cy-7,1,15);
+      return;
+    }
+    light.globalAlpha = glow*.32;
+    light.fillStyle = '#ffd098';
+    light.fillRect(cx-2,cy,5,1);
+    light.fillRect(cx,cy-2,1,5);
+    light.globalAlpha = glow;
+    light.fillStyle = '#fff6d9';
+    light.fillRect(cx,cy,2,2);
+  }
   const source = new Image();
   const moon = scene.querySelector('.moon');
   const boat = scene.querySelector('.boat');
   const hull = boat.querySelector('img');
+  // Animate the cloth on the original sprite grid. Keep the mast and hull rigid.
+  const fabric = document.createElement('canvas');
+  fabric.width = 178;
+  fabric.height = 152;
+  fabric.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated';
+  const cloth = fabric.getContext('2d');
+  let lastPose = -1;
+  function sail(t, breeze) {
+    if (!cloth || !hull.naturalWidth) return;
+    if (reduced.matches) {
+      fabric.hidden = true;
+      hull.style.visibility = '';
+      lastPose = -1;
+      return;
+    }
+    // Hold the cloth poses at 12 fps while the boat rocks smoothly.
+    const pose = Math.floor(t*12);
+    if (pose === lastPose) return;
+    lastPose = pose;
+    const time = pose/12;
+    const {sin,round,PI} = Math;
+    const gust = .55 + .45*breeze;
+    const beat = time*2.8 + .48*sin(time*1.7);
+    cloth.imageSmoothingEnabled = false;
+    cloth.clearRect(0,0,178,152);
+    cloth.drawImage(hull,0,0);
+    cloth.clearRect(0,0,112,109);
+    cloth.clearRect(129,2,39,35);
+    cloth.clearRect(125,37,53,80);
+
+    // The large sail bows between its upper and lower ties. Each row
+    // stretches toward the free edge, leaving the vertical seam at x=112.
+    for (let y=0; y<109; y++) {
+      const v = y/108;
+      const wave = sin(beat-4*v) + .28*sin(2*beat-7*v);
+      const bow = round(sin(PI*v)*(3 + gust*(6*wave + 4*breeze)));
+      cloth.drawImage(hull,0,y,112,1,-bow,y,112+bow,1);
+    }
+    // The smaller sail takes the gust a few frames later.
+    for (let x=125; x<178; x++) {
+      const u = (x-125)/52;
+      const lift = round(sin(PI*u)*(1 + 4*gust*sin(beat-.8-3*u)));
+      cloth.drawImage(hull,x,37,1,80,x,37+lift,1,80);
+    }
+    // Stepped bands of light travel across the folds, clipped to the cloth.
+    cloth.globalCompositeOperation = 'source-atop';
+    for (let x=0; x<178; x++) {
+      if (x>=112 && x<129) continue;
+      const main = x<112;
+      const u = main ? (112-x)/112 : (x-129)/49;
+      const fold = sin(beat-5*u-(main ? 0 : .8));
+      const top = round((main ? 21+86*u : 58-13*u) + 6*gust*fold);
+      const depth = round((main ? 22 : 15)*sin(PI*u));
+      cloth.fillStyle = 'rgba(255,211,176,'+(.042+.022*fold)+')';
+      cloth.fillRect(x,top,1,depth);
+      cloth.fillStyle = 'rgba(25,18,44,.11)';
+      cloth.fillRect(x,top+depth,1,round(depth*.55));
+    }
+    cloth.globalCompositeOperation = 'source-over';
+
+    // Faster waves run from the flagpole out to the forked tip.
+    for (let x=129; x<168; x++) {
+      const u = (x-129)/36;
+      const phase = time*7.6 - u*6 + .6*sin(beat);
+      const flap = round(u*(3+2*breeze)*(sin(phase)+.32*sin(phase*2+.8)));
+      cloth.drawImage(hull,x,2,1,35,x,2+flap,1,35);
+      if (x>131 && Math.cos(phase)>.35) {
+        cloth.globalCompositeOperation = 'source-atop';
+        cloth.fillStyle = 'rgba(255,188,119,.16)';
+        cloth.fillRect(x,7+flap,1,23);
+        cloth.globalCompositeOperation = 'source-over';
+      }
+    }
+    if (!fabric.parentNode) hull.after(fabric);
+    fabric.hidden = false;
+    hull.style.visibility = 'hidden';
+  }
   const quip = boat.querySelector('.fish-quip');
-  const lines = ["My mum thinks one day I'll be great at this.", "One big fish. Then I'll be happy.", "Okay, two big fish. Then I'll be happy.", "Bigger net. Bigger boat. No sleep.", "Another boot. Maybe this is who I am.", "Wait, duckling. Were you here this whole time?"];
-  // These play after the treasure boot, then the story starts again.
-  const after = ["I have learned nothing. Haha. Cast again.", "I know this ends badly. Haha. Watch me.", "I could row away. Watch how hard I'm not rowing. Haha. You want more? I'm not satisfied."];
-  const treasureLine = 'Oh, treasure! But I have enough.';
-  const pirateLine = 'Somewhere, a pirate is still hopping.';
+  quip.style.bottom = '51%';
+  quip.style.overflowWrap = 'anywhere';
   const rig = Object.fromEntries([...boat.querySelectorAll('[id]')].map(el=>[el.id,el]));
-  let fishingTime = 0, inView = false, catchNo = -1, nextLine = 0, kind = 'boot', words = '';
-  const catchInterval = 15;
-  const reelStart = catchInterval - 1.85; // The boot breaks the surface 1.85 s into the tug.
-  const speechEnd = 9; // long enough to read the longest line
+  // One roll per event. Each entry is a whole exchange, spoken only by the turtle.
+  const odds = {boot:.65, pirate:.90, treasure:1, star:.75, huge:.55};
+  const stories = {
+    boot: [
+      ["WHO KEEPS THROWING SHOES IN HERE?!", "Wait…", "What if the fish are taking them OFF?"],
+      ["Somewhere, a fish is walking home barefoot."],
+      ["OH MY GOD, ANOTHER ONE!", "DUCK! WE CAN OPEN A SHOP!"],
+      ["I’m gonna fail again, aren’t I?", "HAHAHA, oh man…", "I can’t WAIT. Let’s do it again!"],
+      ["DUCK! HE GOT ME!", "I pulled. He pulled back.", "THE BOOT CAUGHT A TURTLE!"],
+      ["Dude, this wasn’t the plan.", "I hate it.", "HAHAHA, I LOVE IT."],
+      ["Mum said I’d be great at this one day.", "I sent her a photo of the boot.", "She asked if I’m eating enough."],
+      ["Dude… this one’s my size.", "That’s weirdly thoughtful."]
+    ],
+    pirate: [
+      ["YOOOOO! LIMITED EDITION!", "Dude, this wasn’t the plan.", "I love it."],
+      ["Somewhere, a pirate is still hopping.", "HAHAHAHA."],
+      ["I’M THE CAPTAIN NOW!", "You’re still the duck."]
+    ],
+    treasure: [
+      ["OH MY GOD.", "DUCK.", "I’M RICH! QUIT YOUR JOB!", "Wait… what do you do?"],
+      ["DUCK! WE’RE GETTING WIFI!", "IN THE MIDDLE OF THE LAKE!", "HAHAHAHA."],
+      ["BROOOOOO! WE’RE RICH!", "Hold on…", "I think happiness is experiencing me."],
+      ["Oh, treasure!", "But I have enough.", "Yeah. I have enough."],
+      ["DUCK, WE’RE RICH!", "We can go anywhere!", "To the moon, then?", "That bitch follows me everywhere. I wanna know what his deal is."],
+      ["Mum’s the first person I wanna call.", "She’d call just to talk and I’d go, “Mum, I’m busy.”", "I’m sorry I didn’t listen, Mum.", "I hope you’ll forgive me."],
+      ["WE’RE RICH! A BIGGER BOAT!", "A BIGGER NET!", "A BIGGER DUCK!", "Kidding. All those lights, all that money…", "We already had enough.", "I was enough, too."]
+    ],
+    duck: [
+      ["Bro…", "You’re so yellow.", "I love that about you."],
+      ["HAHAHAHA.", "Look at your little feet, man."],
+      ["Dude… out of all the ducks…", "God matched us.", "Or was it random selection?", "Either way, weird pair, eh?"],
+      ["You’re one of my favourite arrangements of atoms in this world."],
+      ["DUCK! ACT NATURAL.", "SOMEONE’S WATCHING."],
+      ["Dude, we’re gonna be such funny old guys.", "Then what? Purgatory or straight to heaven?", "You’ll get straight in. Wait for me, yeah?"],
+      ["Wait, duckling. Were you here this whole time?", "Man, I got blinded by all the lights in life."],
+      ["You don’t talk much, do you?", "I like that.", "Are you a master? Like Master Yoda?", "Promise me you’ll stop at master.", "One PhD later… Doctor Doom."],
+      ["Bro, imagine a parallel universe where we never met.", "Actually, don’t. That’s horrible.", "I liked thinking about parallel universes till just now."],
+      ["You drive.", "I’m emotionally unavailable."],
+      ["Dude, I still can’t believe they let me have a duck.", "For FREE.", "What a deal."],
+      ["How’d you get a part in Tom and Jerry but miss Kung Fu Panda?", "They went with a goose?!", "Wait… do you hear Blinding Lights?"]
+    ],
+    thought: [
+      ["Bro… what if fish think we’re flying?", "Are we their gods?"],
+      ["DUDE.", "WE’RE FLOATING ON A DRINK."],
+      ["Dude. The moon’s following us AGAIN.", "Should I go to the police?"],
+      ["Bro… I take my house EVERYWHERE.", "That’s actually insane."],
+      ["Imagine being a fish…", "And finding out about trees."],
+      ["Dude, water is so good at being water.", "Does it know?", "What if water’s enlightened and we’re the idiots sitting on it?"],
+      ["Bro… yesterday was once the future."],
+      ["Who taught the first bird how to fly?", "And how long did he spend up there figuring out how to land?"],
+      ["Billions of years of the universe…", "And here we are.", "Trying to catch a fish."],
+      ["Dude… I hope tomorrow has another one of these."]
+    ],
+    star: [
+      ["YOOOOOOOO! DID YOU SEE THAT?!", "Why do I?"],
+      ["DUDE, A STAR JUST FELL!", "Is he okay?"],
+      ["Bro… the sky just did a little trick.", "For us?", "Or did we just make the whole sky about us?"],
+      ["Dude, I think the universe just winked at us."]
+    ],
+    huge: [
+      ["HOLYYYYYYYY!", "DUCK! THAT ONE WAS HUGE!", "DO WE GET TWO WISHES?!", "I just want to be here."],
+      ["DUCK! Look at the lake!", "I saw it twice!", "Once up there. Once down here."],
+      ["BRO, THAT ONE HAD A TAIL!", "I forgot to make a wish.", "I was too busy looking."]
+    ],
+    viewer: [
+      ["You’ve been watching me fish for HOW LONG?"],
+      ["Bro. Your code isn’t gonna write itself.", "Oh, dude… who am I kidding? It is."],
+      ["I know you’re procrastinating.", "Me too. Enjoy, dude.", "FUN FUN UN UN NNNN!", "We’re happy here in the happy world, in the happy world."],
+      ["You came here for a color theme.", "Now you’re watching a turtle fish.", "Life’s beautiful, man.", "Where is it? The fish, I mean."],
+      ["Hey, you. Yeah, you.", "Hope you’re having a good day, man.", "I’m not. I wish I had a boomerang like yours."]
+    ]
+  };
+
+  // Draw without replacement. Keep the last pick out of the first draw of a new round.
+  const bags = new Map();
+  function pickStory(group) {
+    const pool = stories[group];
+    let bag = bags.get(group);
+    if (!bag) {
+      bag = {left:[], last:null};
+      bags.set(group,bag);
+    }
+    if (!bag.left.length) bag.left = pool.slice();
+    const choices = bag.left.filter(s=>s!==bag.last);
+    const next = choices[Math.floor(Math.random()*choices.length)] || bag.left[0];
+    bag.left.splice(bag.left.indexOf(next),1);
+    bag.last = next;
+    return next;
+  }
+
+  let fishingTime = 0, inView = false, kind = 'boot';
+  let nextBite = 13.15, biteStart = -100, landed = true, ordinaryCatches = 0;
+  let boots = 0, dualBootTold = false, sawBoomerang = false;
+  let talk = null, quietUntil = 0, nextIdle = 25 + Math.random()*30;
+  let skyUntil = 0, skySide = 1, viewerDue = false;
   const lowerAt = 9.2;
+  const freeToSpeak = () => !talk && fishingTime >= quietUntil;
+  const reeling = () => fishingTime-biteStart < 3.1;
+  function say(group, lines = pickStory(group), delay = .32) {
+    const turnAt = group==='duck' ? 0 : lines.findIndex(line=>/duck|your job|you do\?|two wishes/i.test(line));
+    talk = {group, lines, turnAt, index:-1, next:fishingTime+delay, began:fishingTime, beat:fishingTime};
+  }
+  // A single clock owns every bubble, including the silence between lines.
+  function updateSpeech() {
+    if (!talk) return;
+    if (!quip.hidden) {
+      const fade = Math.min(1,(fishingTime-talk.beat)/.14,(talk.next-fishingTime)/.14);
+      quip.style.opacity = Math.max(0,fade);
+      quip.style.transform = 'translateY('+(1-fade)*3+'px)';
+    }
+    if (fishingTime < talk.next) return;
+    if (!quip.hidden) {
+      quip.hidden = true;
+      if (talk.index === talk.lines.length-1) {
+        talk = null;
+        quietUntil = fishingTime + 1.25;
+      } else {
+        talk.next = fishingTime + (talk.index===talk.lines.length-2 ? .54 : .26);
+      }
+      return;
+    }
+    const line = talk.lines[++talk.index];
+    talk.beat = fishingTime;
+    talk.next = fishingTime + 1.05 + line.length*.052;
+    quip.style.opacity = 0;
+    quip.textContent = line;
+    quip.hidden = false;
+  }
+  function reactToStar(big, x) {
+    if (!inView) return;
+    skyUntil = fishingTime + (big ? 1.85 : 1.25);
+    skySide = x > boatX+boatWidth*.2 ? 1 : -1;
+    const group = big ? 'huge' : 'star';
+    if (Math.random() < odds[group]) say(group, pickStory(group), .42);
+    else quietUntil = skyUntil;
+  }
+  function updateFishing(dt) {
+    fishingTime += dt;
+    updateSpeech();
+    if (!landed && fishingTime-biteStart >= 2.85) {
+      landed = true;
+      if (kind==='boot') boots++;
+      if (Math.random() < odds[kind]) {
+        if (kind==='boot' && boots>=2 && !dualBootTold) {
+          dualBootTold = true;
+          say(kind, ["Another boot?!", boots===2 ? "Wait, I have two now." : "Wait… put those two together.", "HAHAHA. Dual boot."]);
+        } else say(kind);
+      } else quietUntil = fishingTime+1.3;
+    }
+    if (!freeToSpeak() || reeling() || meteor) return;
+    if (fishingTime >= nextBite) {
+      biteStart = fishingTime;
+      nextBite = biteStart + 15;
+      landed = false;
+      kind = Math.random()<.15 ? 'pirate' : ordinaryCatches++%10===6 ? 'treasure' : 'boot';
+    } else if (viewerDue || fishingTime >= nextIdle) {
+      if (viewerDue) {
+        viewerDue = false;
+        if (!sawBoomerang) {
+          sawBoomerang = true;
+          say('viewer', ["DUDE, WHERE DID YOU GET THAT BOOMERANG?!"]);
+        } else say('viewer');
+      } else {
+        say(Math.random()<.12 ? 'viewer' : Math.random()<.55 ? 'duck' : 'thought');
+      }
+      nextIdle = fishingTime + 25 + Math.random()*30;
+    }
+  }
+  // The original art combines both characters into paths of one-pixel runs.
+  // Separate those runs once, so the head and duck have independent pivots.
+  function svg(parent, tag, attrs={}) {
+    const el = document.createElementNS('http://www.w3.org/2000/svg',tag);
+    for (const [name,value] of Object.entries(attrs)) el.setAttribute(name,value);
+    parent.append(el);
+    return el;
+  }
+  const stillArt = rig.angler.cloneNode(true);
+  stillArt.removeAttribute('id');
+  stillArt.querySelector('#eyes')?.remove();
+  stillArt.setAttribute('display','none');
+  rig.angler.after(stillArt);
+  const art = [...rig.angler.querySelectorAll('path')];
+  const shell = svg(rig.angler,'g'), head = svg(rig.angler,'g'), duck = svg(rig.angler,'g');
+  const ink = '#231820';
+  svg(shell,'path',{fill:ink,d:'M34 98h19v4h-8v15H33v-15h1z'});
+  svg(shell,'path',{fill:'#a8bd6a',d:'M34 100h10v16H34z'});
+  svg(shell,'path',{fill:'#6b7a3a',d:'M45 99h9v1h2v4H45z'});
+  for (const path of art) {
+    const fill = path.getAttribute('fill');
+    const parts = new Map([[head,''],[shell,''],[duck,'']]);
+    for (const match of path.getAttribute('d').matchAll(/M(\d+) (\d+)h(\d+)v1h-\d+z/g)) {
+      const x=+match[1], y=+match[2], width=+match[3];
+      // Eye, smile and duck eye get articulated replacements below.
+      if (fill===ink && ((x>=25 && x<=32 && y>=98 && y<=100) ||
+          (x>=23 && x<=29 && y>=105 && y<=107) || (x>=47 && x<=49 && y<=91))) continue;
+      const edge = y<94 ? 43 : y<97 ? 45 : 46;
+      for (let col=x; col<x+width; col++) {
+        const isDuck = (y<=101 && col>=edge) || fill==='#e8913a';
+        const isHead = y<=110 && col<45 && !['#6b7a3a','#8c9c52','#465022'].includes(fill);
+        const layer = isDuck ? duck : isHead ? head : shell;
+        parts.set(layer,parts.get(layer)+'M'+col+' '+y+'h1v1h-1z');
+      }
+    }
+    for (const [layer,d] of parts) if (d) svg(layer,'path',{fill,d});
+    path.remove();
+  }
+  // Fill the pixels vacated by the original expressions.
+  svg(head,'path',{fill:'#a8bd6a',d:'M25 98h8v3h-8zM23 105h9v3h-9zM41 93h1v1h-1z'});
+  svg(head,'path',{fill:ink,d:'M41 93h2v1h-2zM43 95h1v2h-1zM43 97h2v5h-1z'});
+  svg(head,'path',{fill:ink,d:'M28 111h10v1H28zM38 110h4v1h-4zM42 107h1v3h-1z'});
+  svg(duck,'path',{fill:'#f7dc6a',d:'M47 90h3v2h-3z'});
+  const eye = svg(head,'path',{fill:ink});
+  const mouth = svg(head,'path',{fill:ink});
+  const duckEye = svg(duck,'path',{fill:ink});
+  const put = (el,value) => el.setAttribute('transform',value);
+  function actOut(pull,flick) {
+    if (reduced.matches) {
+      stillArt.removeAttribute('display');
+      rig.angler.setAttribute('display','none');
+      return;
+    }
+    if (rig.angler.hasAttribute('display')) {
+      rig.angler.removeAttribute('display');
+      stillArt.setAttribute('display','none');
+    }
+    const t = fishingTime;
+    const group = talk?.group;
+    const line = quip.hidden ? '' : quip.textContent;
+    const age = talk ? t-talk.began : 0;
+    const elapsed = talk ? t-talk.beat : 0;
+    const skyward = t < skyUntil;
+    const astonished = ((group==='treasure' || group==='huge') && talk.index<=0) || line.endsWith('!');
+    const laughing = /HAHA|FUN FUN|little feet/.test(line);
+    const facingDuck = talk && talk.turnAt>=0 && talk.index+(quip.hidden ? 1 : 0)>=talk.turnAt;
+    const right = skyward ? skySide>0 : facingDuck;
+    const nod = line ? Math.sin(Math.min(1,elapsed/.52)*Math.PI) : 0;
+    const hop = laughing ? 3.3*Math.abs(Math.sin(elapsed*11)) : astonished ? 2*nod : 0;
+    const lean = pull*7-flick*3 + (astonished ? 6*nod : 0);
+    put(rig.angler,'rotate('+lean+' 47 117)');
+    const angle = skyward ? 31 : (group==='thought' ? 9 : 0) + (laughing ? 12 : 0) +
+      (right ? 6 : -pull*6) - 6*nod + 1.8*Math.sin(t*2.1);
+    // Pivot the head at the neck. Keep the rod and hand fixed when laughing.
+    put(head,'translate('+(right ? 33 : 31)+' '+(100-hop)+') scale('+(right ? -1 : 1)+' 1) rotate('+angle+') translate(-31 -100)');
+    // Keep the original happy arc in every pose, flattening it briefly to blink.
+    const blink = (t+1.2)%4.73 < .16;
+    eye.setAttribute('d', blink ? 'M26 100h6v1h-6z' :
+      'M27 98h4v1h-4zM26 99h1v1h-1zM31 99h1v1h-1zM25 100h1v1h-1zM32 100h1v1h-1z');
+    const open = line && (laughing || Math.sin(elapsed*18)>.05);
+    mouth.setAttribute('d',open ? 'M23 105h8v2h-2v2h-4v-2h-2z' :
+      'M23 105h1v1h2v1h1v-1h2v-1h2v1h-2v1h-2v1h-1v-1h-2v-1h-1z');
+    // A silent, slightly late head tilt, with an independent blink.
+    const listen = facingDuck ? progress(age-.38,.4) : 0;
+    const tilt = skyward ? 18 : listen*(12+4*Math.sin(age*3)) + 2*Math.sin(t*1.8);
+    put(duck,'translate('+(3+listen*1.5)+' '+(-.65*Math.sin(t*2.3)-hop*.3)+') rotate('+tilt+' 50 100)');
+    duckEye.setAttribute('d', t && (t%3.81<.16 || (listen && elapsed>.55 && elapsed<.71)) ?
+      'M47 91h3v1h-3z' : 'M48 90h1v1h1v1h-1v-1h-1v1h-1v-1h1z');
+  }
   function progress(value, duration) {
     const x = Math.min(1,Math.max(0,value/duration));
     return x*x*(3-2*x);
   }
   function fish(t, lift, tilt) {
     const {sin} = Math;
-    const bite = fishingTime < reelStart ? -1 : (fishingTime-reelStart)%catchInterval;
+    const bite = fishingTime-biteStart;
     const tug = progress(bite,.2)*(1-progress(bite-1.2,.4));
     const pull = progress(bite-1.4,1.45)*(1-progress(bite-lowerAt,1.3));
-    const look = progress(bite-3,.45)*(1-progress(bite-speechEnd,.4));
     const flick = tug*sin(bite*14);
     const tipX = -35+pull*15+flick;
     const tipY = 80+flick*4+tug*6-21*pull+sin(t)*1.3;
@@ -52,37 +459,21 @@
     rig.pole.setAttribute('d',`M34 111 Q${1+pull*14} ${71-26*pull} ${tipX} ${tipY}`);
     rig.thread.setAttribute('d',`M${tipX} ${tipY} Q${x+3+flick*3} ${(tipY+y)/2} ${x} ${y}`);
     rig.float.setAttribute('transform',`translate(${x} ${y})`);
-    rig.angler.setAttribute('transform',`rotate(${pull*9-flick*3} 47 117)`);
-    rig.eyes.setAttribute('transform',`translate(${4*look} 0)`);
+    actOut(pull,flick);
     rig.wake.setAttribute('cx',pull>.1?-35:x);
     rig.wake.setAttribute('cy',water);
     rig.wake.setAttribute('rx',7+sin(t*3)*2+tug*5+pull*12);
     rig.wake.setAttribute('opacity',.65*(1-pull));
-    // Decided once per catch: a pirate boot 15% of the time, otherwise the next joke, with the treasure boot after the last one.
-    const now = bite<0 ? -1 : Math.floor((fishingTime-reelStart)/catchInterval);
-    if (now>catchNo) {
-      catchNo = now;
-      if (Math.random()<.15) { kind = 'pirate'; words = pirateLine; }
-      else {
-        const turn = nextLine++ % (lines.length+1+after.length);
-        kind = turn===lines.length ? 'treasure' : 'boot';
-        words = turn<lines.length ? lines[turn] : turn===lines.length ? treasureLine : after[turn-lines.length-1];
-      }
-    }
     ['boot','treasure','pirate'].forEach(k => rig[k].setAttribute('opacity',0));
     const shown = rig[kind];
     shown.setAttribute('opacity',progress(pull-.2,.22));
     shown.setAttribute('transform',`translate(${x} ${y}) rotate(${sin(bite*4)*12-12})`);
     rig.weeds.setAttribute('transform',`rotate(${sin(t*3)*9} -5 5)`);
-    if (bite>=3.55 && bite<speechEnd) {
-      if (quip.hidden) {
-        quip.textContent=words;
-        quip.hidden=false;
-      }
-    } else quip.hidden=true;
   }
   let moonX, boatX, boatWidth;
   function locate() {
+    const room = document.documentElement.clientWidth - boat.getBoundingClientRect().left;
+    quip.style.maxWidth = Math.min(220,innerWidth*.62,room-boat.offsetWidth*.16-10)+'px';
     const units = surface.width / scene.clientWidth;
     moonX = (moon.offsetLeft + moon.offsetWidth/2) * units;
     boatX = boat.offsetLeft * units;
@@ -103,6 +494,7 @@
   function paint(t) {
     const {sin,cos,round} = Math;
     const breeze = wind(boatX+boatWidth/2,12,t);
+    sail(t,breeze);
     const lift = sin(t*1.08)*1.6 + sin(t*2.1)*(.35+breeze);
     const tilt = .48*cos(t*1.28) + breeze*(.85+.35*sin(t*2.4));
     boat.style.transform = reduced.matches?'none':`translateY(${lift}px) rotate(${tilt}deg)`;
@@ -133,7 +525,7 @@
       if (hull.naturalWidth && y<24) {
         ctx.globalAlpha = .5*(1-y/24);
         const bend=wave(boatX,y+12,t,breeze)*(1+y*.25);
-        ctx.drawImage(hull,0,149-y*3,178,2,round(boatX+bend),12+y+round(lift*.4),round(boatWidth),1);
+        ctx.drawImage(fabric.hidden || !fabric.parentNode ? hull : fabric,0,149-y*3,178,2,round(boatX+bend),12+y+round(lift*.4),round(boatWidth),1);
       }
       ctx.globalAlpha = Math.min(1,Math.max(0,.42+.55*shimmer))*(1-y/44);
       ctx.fillStyle = '#ffd29c';
@@ -145,7 +537,9 @@
   let frame, previous = -100, visible = false;
   function animate(now) {
     if (now-previous >= 33) {
-      if (inView) fishingTime+=(now-previous)/1000;
+      const dt = (now-previous)/1000;
+      if (inView) updateFishing(dt);
+      if (light) shootStar(dt);
       paint(now/1000);
       previous = now;
     }
@@ -156,7 +550,19 @@
     if (!ctx || !source.naturalWidth || !visible || document.hidden) return;
     locate();
     previous = performance.now();
-    if (reduced.matches) { fishingTime=0; paint(0); }
+    if (reduced.matches) {
+      meteor = null;
+      light?.clearRect(0,0,sky.width,sky.height);
+      quip.hidden = true;
+      talk = null;
+      viewerDue = bigPending = false;
+      quietUntil = skyUntil = 0;
+      biteStart = -100;
+      landed = true;
+      nextBite = fishingTime+13.15;
+      nextIdle = fishingTime+25+Math.random()*30;
+      paint(0);
+    }
     else frame = requestAnimationFrame(animate);
   }
   new IntersectionObserver(([entry]) => {
@@ -165,6 +571,7 @@
   }).observe(scene);
   new IntersectionObserver(([entry])=>{
     inView=entry.intersectionRatio>=.75;
+    if (inView) joke.hidden=true;
   },{threshold:.75}).observe(boat);
   window.addEventListener('resize',syncLake);
   document.addEventListener('visibilitychange',syncLake);
@@ -294,7 +701,11 @@
   document.addEventListener('click',e => {
     if (cursor.hidden || !e.detail || e.target.closest('a,button,pre,select,label') || !window.getSelection().isCollapsed) return;
     if (!reduced.matches && !(act && TRICKS.includes(act.n))) start(pick());
-    if (++clicks%5) return;
+    if (++clicks%5 || reduced.matches) return;
+    if (inView) {
+      if (freeToSpeak() && !reeling()) viewerDue = true;
+      return;
+    }
     clearTimeout(hideJoke);
     joke.hidden=false;
     joke.style.left=Math.max(8,Math.min(e.clientX+8,innerWidth-joke.offsetWidth-10))+'px';

@@ -60,7 +60,7 @@ function display() {
   }
   const present = new Set(samples[language].clay.flat().map(token=>token[1]));
   document.querySelectorAll('#swatches button').forEach(button=>button.hidden = !present.has(button.value));
-  document.querySelector('.help').textContent = theme !== 'clay' ? 'Still Morning’s colors for this file. Click a color to copy its hex.' : 'Hover to find a color in the code. Click to copy its hex.';
+  document.querySelector('.help').textContent = theme !== 'clay' ? 'Still Morning’s colors for this file. Click a color to copy its hex.' : '';
 }
 
 for (const [index,tab] of tabs.entries()) {
