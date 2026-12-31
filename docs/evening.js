@@ -188,13 +188,13 @@
   const odds = {boot:.65, pirate:.90, treasure:1, star:.75, huge:.55};
   const stories = {
     boot: [
-      ["WHO KEEPS THROWING SHOES IN HERE?!", "Wait…", "What if the fish are taking them OFF?"],
+      ["WHO KEEPS THROWING SHOES IN HERE?!"],
       ["Somewhere, a fish is walking home barefoot."],
       ["OH MY GOD, ANOTHER ONE!", "DUCK! WE CAN OPEN A SHOP!"],
       ["I’m gonna fail again, aren’t I?", "HAHAHA, oh man…", "I can’t WAIT. Let’s do it again!"],
       ["DUCK! HE GOT ME!", "I pulled. He pulled back.", "THE BOOT CAUGHT A TURTLE!"],
       ["Dude, this wasn’t the plan.", "I hate it.", "HAHAHA, I LOVE IT."],
-      ["Mum said I’d be great at this one day.", "I sent her a photo of the boot.", "She asked if I’m eating enough."],
+      ["Mum said I’d be great at this one day.", "She asked if I’m eating enough."],
       ["Dude… this one’s my size.", "That’s weirdly thoughtful."]
     ],
     pirate: [
@@ -208,8 +208,8 @@
       ["BROOOOOO! WE’RE RICH!", "Hold on…", "I think happiness is experiencing me."],
       ["Oh, treasure!", "But I have enough.", "Yeah. I have enough."],
       ["DUCK, WE’RE RICH!", "We can go anywhere!", "To the moon, then?", "That bitch follows me everywhere. I wanna know what his deal is."],
-      ["Mum’s the first person I wanna call.", "She’d call just to talk and I’d go, “Mum, I’m busy.”", "I’m sorry I didn’t listen, Mum.", "I hope you’ll forgive me."],
-      ["WE’RE RICH! A BIGGER BOAT!", "A BIGGER NET!", "A BIGGER DUCK!", "Kidding. All those lights, all that money…", "We already had enough.", "I was enough, too."]
+      ["Mum’s the first person I wanna call.", "I’m sorry I didn’t listen, Mum.", "I hope you’ll forgive me."],
+      ["WE’RE RICH! A BIGGER BOAT!", "A BIGGER NET!", "A BIGGER DUCK!", "Kidding. All those lights, all that money…", "We already had enough.", "I’m already way too blinded by them."]
     ],
     duck: [
       ["Bro…", "You’re so yellow.", "I love that about you."],
@@ -219,41 +219,40 @@
       ["DUCK! ACT NATURAL.", "SOMEONE’S WATCHING."],
       ["Dude, we’re gonna be such funny old guys.", "Then what? Purgatory or straight to heaven?", "You’ll get straight in. Wait for me, yeah?"],
       ["Wait, duckling. Were you here this whole time?", "Man, I got blinded by all the lights in life."],
-      ["You don’t talk much, do you?", "I like that.", "Are you a master? Like Master Yoda?", "Promise me you’ll stop at master.", "One PhD later… Doctor Doom."],
-      ["Bro, imagine a parallel universe where we never met.", "Actually, don’t. That’s horrible.", "I liked thinking about parallel universes till just now."],
+      ["You don’t talk much, do you?", "I like that.", "Are you a master? Like Master Yoda?", "Promise me you’ll stop at master.", "One PhD later…", "Most doctors turn evil. Think Doctor Doom."],
       ["You drive.", "I’m emotionally unavailable."],
-      ["Dude, I still can’t believe they let me have a duck.", "For FREE.", "What a deal."],
-      ["How’d you get a part in Tom and Jerry but miss Kung Fu Panda?", "They went with a goose?!", "Wait… do you hear Blinding Lights?"]
+      ["Dude, I can’t believe God let us be like this…", "Wait…", "Aren’t we thinking about God the wrong way?", "I don’t think it works the way we’ve been told.", "Isn’t most of it metaphorical?", "And here we are, taking everything literally."],
+      ["How’d you get a part in Tom and Jerry but miss Kung Fu Panda?", "They went with a goose?!"]
     ],
     thought: [
       ["Bro… what if fish think we’re flying?", "Are we their gods?"],
       ["DUDE.", "WE’RE FLOATING ON A DRINK."],
-      ["Dude. The moon’s following us AGAIN.", "Should I go to the police?"],
+      ["Dude. The moon’s following us AGAIN.", "Should I call the police?"],
       ["Bro… I take my house EVERYWHERE.", "That’s actually insane."],
       ["Imagine being a fish…", "And finding out about trees."],
-      ["Dude, water is so good at being water.", "Does it know?", "What if water’s enlightened and we’re the idiots sitting on it?"],
-      ["Bro… yesterday was once the future."],
-      ["Who taught the first bird how to fly?", "And how long did he spend up there figuring out how to land?"],
-      ["Billions of years of the universe…", "And here we are.", "Trying to catch a fish."],
+      ["Dude, water is so good at being water.", "Does it know?", "Water is just too perfect at being itself…", "Shouldn’t water be the enlightened master?", "And aren’t we the fools then?"],
+      ["Bro… yesterday was once the future.", "Time passes like…"],
+      ["Who taught the first bird how to fly?"],
+      ["Billions of years of the universe…", "And here we are.", "Doing what…?", "I once concluded appreciation is a vegetable, not a treat.", "But I wouldn’t, cuz it’s fun."],
       ["Dude… I hope tomorrow has another one of these."]
     ],
     star: [
-      ["YOOOOOOOO! DID YOU SEE THAT?!", "Why do I?"],
+      ["YOOOOOOOO! DID YOU SEE THAT?!"],
       ["DUDE, A STAR JUST FELL!", "Is he okay?"],
-      ["Bro… the sky just did a little trick.", "For us?", "Or did we just make the whole sky about us?"],
+      ["Bro… the sky just did a little trick.", "For us?", "Or did we just make the whole sky about us?", "BAKA!"],
       ["Dude, I think the universe just winked at us."]
     ],
     huge: [
-      ["HOLYYYYYYYY!", "DUCK! THAT ONE WAS HUGE!", "DO WE GET TWO WISHES?!", "I just want to be here."],
+      ["HOLYYYYYYYY!", "DUCK! THAT ONE WAS HUGE!", "DO WE GET TWO WISHES?!", "I just want to experience this very moment to its fullest."],
       ["DUCK! Look at the lake!", "I saw it twice!", "Once up there. Once down here."],
       ["BRO, THAT ONE HAD A TAIL!", "I forgot to make a wish.", "I was too busy looking."]
     ],
     viewer: [
       ["You’ve been watching me fish for HOW LONG?"],
-      ["Bro. Your code isn’t gonna write itself.", "Oh, dude… who am I kidding? It is."],
-      ["I know you’re procrastinating.", "Me too. Enjoy, dude.", "FUN FUN UN UN NNNN!", "We’re happy here in the happy world, in the happy world."],
-      ["You came here for a color theme.", "Now you’re watching a turtle fish.", "Life’s beautiful, man.", "Where is it? The fish, I mean."],
-      ["Hey, you. Yeah, you.", "Hope you’re having a good day, man.", "I’m not. I wish I had a boomerang like yours."]
+      ["Bro. Your code isn’t gonna write itself.", "Oh, dude… who am I kidding?"],
+      ["I know you’re procrastinating.", "Me too. Enjoy, dude.", "FUN FUN UN UN NNNN!", "Are we happy here in the happy world, in the happy world?"],
+      ["You came here for a color theme.", "Now you’re watching a turtle fish.", "Life’s beautiful, man.", "But is it?", "Is yours right now?"],
+      ["Hey, you. Yeah, you.", "Hope you’re having a good day, man.", "I’m not. I wish I had a boomerang like yours.", "Then my life would be better."]
     ]
   };
 
